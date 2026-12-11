@@ -524,6 +524,31 @@ def conta_do_processo(pid, contas):
     return None
 
 
+def dpi_bom(valor):
+    """Um DPI de tela de verdade: entre 48 e 480 pontos por polegada (96 = tela comum)."""
+    return 48.0 <= valor <= 480.0
+
+
+def dpi_do_windows():
+    """Pontos por polegada que o Windows informa para a tela. 96 quando não dá para saber."""
+    try:
+        u, g = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+        u.GetDC.argtypes, u.GetDC.restype = [wt.HWND], wt.HDC
+        u.ReleaseDC.argtypes = [wt.HWND, wt.HDC]
+        g.GetDeviceCaps.argtypes = [wt.HDC, ctypes.c_int]
+        tela = u.GetDC(None)
+        if tela:
+            try:
+                valor = float(g.GetDeviceCaps(tela, 88))  # LOGPIXELSX
+            finally:
+                u.ReleaseDC(None, tela)
+            if dpi_bom(valor):
+                return valor
+    except OSError:
+        pass
+    return 96.0
+
+
 def area_de_trabalho():
     """(x, y, largura, altura) da tela principal, sem a barra de tarefas."""
     rc = wt.RECT()
@@ -764,7 +789,16 @@ def main(ao_iniciar=None):
 
     raiz = tk.Tk()
     raiz.withdraw()
-    escala = raiz.winfo_fpixels("1i") / 96.0
+    # Todas as medidas do painel saem deste número. De vez em quando o Tk informa um DPI
+    # sem sentido na hora de abrir (a tela trocando de resolução, o driver de vídeo
+    # reiniciando, uma sessão remota): a janela nasceria do tamanho de nada — um risco de
+    # barra de título, como se não tivesse aberto. Nessa hora vale o DPI do Windows, e o
+    # Tk passa a usar o mesmo, porque as fontes são dadas em pontos e dependem dele.
+    dpi = raiz.winfo_fpixels("1i")
+    if not dpi_bom(dpi):
+        dpi = dpi_do_windows()
+        raiz.tk.call("tk", "scaling", dpi / 72.0)
+    escala = dpi / 96.0
 
     def px(n):
         return int(round(n * escala))
