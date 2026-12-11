@@ -1,0 +1,18 @@
+# logins salvos do Chrome de cada conta: nunca vão para o repositório
+perfis/
+
+# vídeos (originais e convertidos) e miniaturas tiradas deles
+video original/
+convertidos/
+sistema/miniaturas/
+
+# configuração desta máquina (link da reunião, caminhos dos vídeos)
+sistema/config.json
+
+# gerados ou baixados à parte
+GhostCamMeet.exe
+sistema/ffmpeg.exe
+sistema/icones/
+sistema/painel_anterior.py
+__pycache__/
+*.pyc
